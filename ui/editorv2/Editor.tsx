@@ -1,24 +1,51 @@
 import { createStore } from "solid-js/store";
-import { NodeData } from "./type";
+import { NodeData, Selection, Tree } from "./type";
 import { NodeRenderer } from "./renderer";
+import { createSignal } from "solid-js";
+import { onKeyPress, onClick } from "./handlers";
+
 export const Editor = () => {
-  const [tree, setTree] = createStore({
+  const [counter, setCounter] = createSignal(1);
+
+  const [tree, setTree] = createStore<Tree>({
     nodes: {
-      root: { id: "root", type: "root" as const, children: ["p1"] },
-      p1: {
-        id: "p1",
-        type: "paragraph" as const,
-        parent: "root",
-        children: ["t1"],
-      },
-      t1: {
-        id: "t1",
-        type: "text" as const,
-        parent: "p1",
-        value: "Hello, World",
-      },
+      root: { id: "root", type: "root" as const, children: [] },
     },
   });
 
-  return <NodeRenderer nodeId="root" nodes={tree.nodes} />;
+  const [selection, setSelection] = createSignal<Selection>({
+    anchor: { nodeId: "root", offset: 0 },
+    focus: undefined,
+  });
+
+  const keyPressHandler = (e: KeyboardEvent) =>
+    onKeyPress(e, {
+      tree,
+      setTree,
+      selection: selection(),
+      setSelection,
+      counter,
+      setCounter,
+    });
+
+  const clickHandler = (e: MouseEvent) =>
+    onClick(e, {
+      tree,
+      setTree,
+      selection: selection(),
+      setSelection,
+      counter,
+      setCounter,
+    });
+
+  return (
+    <div
+      class="w-full h-full"
+      contentEditable={true}
+      onClick={clickHandler}
+      onKeyPress={keyPressHandler}
+    >
+      <NodeRenderer nodeId="root" nodes={tree.nodes} />
+    </div>
+  );
 };
